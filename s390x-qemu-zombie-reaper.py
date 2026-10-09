@@ -42,6 +42,7 @@ class RebootMethod(StrEnum):
     """Method used to reboot the hypervisor."""
 
     SYSRQ = "sysrq"
+    SYSRQ_REBOOT = "sysrq-reboot"
     REBOOT = "reboot"
 
 
@@ -497,6 +498,12 @@ def reboot_command(host: str, config: ReaperConfig) -> tuple[str, str]:
             f"{ssh} \"sudo bash -c 'echo c > /proc/sysrq-trigger'\"",
             f"Triggering kernel crash dump (kdump) on {host}...",
         )
+    if config.reboot_method == RebootMethod.SYSRQ_REBOOT:
+        # Echoing 'b' to sysrq-trigger reboots immediately without syncing or unmounting
+        return (
+            f"{ssh} \"sudo bash -c 'echo b > /proc/sysrq-trigger'\"",
+            f"Triggering immediate reboot via sysrq on {host}...",
+        )
     return f'{ssh} "sudo reboot"', f"Triggering reboot on {host}..."
 
 
@@ -732,7 +739,10 @@ def reap(  # ruff: ignore[too-many-parameters]
     verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Enable verbose output")] = False,
     reboot_method: Annotated[
         RebootMethod,
-        typer.Option("--reboot-method", help="Reboot method to use ('sysrq' to induce crash or 'reboot' to reboot)"),
+        typer.Option(
+            "--reboot-method",
+            help="Reboot method: 'sysrq' (crash), 'sysrq-reboot' (immediate) or 'reboot'",
+        ),
     ] = RebootMethod.SYSRQ,
     max_wait_minutes: Annotated[
         int,
