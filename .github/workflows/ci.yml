@@ -17,7 +17,7 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           enable-cache: true
-      - name: Setup enviroment
+      - name: Setup environment
         run: uv sync --extra dev
       - run: |
           sudo apt-get install cpanminus html-xml-utils xmlstarlet
@@ -39,6 +39,8 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           enable-cache: true
+      - name: Setup environment
+        run: uv sync --extra dev
       - name: Static checks
         run: |
           git config --global --add safe.directory .
@@ -47,5 +49,4 @@ jobs:
           elif command -v apt-get >/dev/null 2>&1; then
             apt-get update && apt-get install -y file
           fi
-          uv sync --extra dev
           uv run make checkstyle
