@@ -1,4 +1,5 @@
 /.bpan/
+/.coverage
 /tests/__pycache__/
 /__pycache__/
 /.coverage
