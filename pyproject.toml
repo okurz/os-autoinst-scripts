@@ -51,6 +51,7 @@ branch = true
 fail_under = 100
 show_missing = true
 skip_covered = true
+exclude_lines = ["if __name__ == .__main__.:", "if TYPE_CHECKING:"]
 
 [tool.ruff]
 line-length = 120
@@ -160,3 +161,6 @@ notice-rgx = "Copyright"
 
 [tool.ty.terminal]
 error-on-warning = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]

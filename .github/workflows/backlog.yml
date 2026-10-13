@@ -22,6 +22,9 @@ jobs:
       - name: Check SUSE QE Tools WIP-Limit
         id: wip-limit
         run: sh -ex backlog-check-wip-limit
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7  # v10.2.0
+        with:
+          enable-cache: true
       - name: Check step status
         id: step_check
         if: always()
@@ -34,7 +37,7 @@ jobs:
         if: (success() || failure()) && steps.step_check.outcome == 'failure'
         continue-on-error: true
         run: |
-          . chat_notify.sh "matrix.org" "${{steps.step_check.outputs.result}}" \
+          uv run python3 src/os_autoinst_scripts/chat_notify.py "matrix.org" "${{steps.step_check.outputs.result}}" \
             "${{secrets.MATRIX_ACCESS_TOKEN}}" "${{secrets.MATRIX_ROOM_ID}}"
   set_suse_qe_tools_due_dates:
     name: Set and clear SUSE QE Tools due dates
