@@ -1,7 +1,8 @@
 SH_FILES ?= $(shell file --mime-type $$(git ls-files) test/*.t | sed -n 's/^\(.*\):.*text\/x-shellscript.*$$/\1/p')
 SH_SHELLCHECK_FILES ?= $(shell file --mime-type * | sed -n 's/^\(.*\):.*text\/x-shellscript.*$$/\1/p')
 PY_FILES ?= $(shell set -o pipefail; file --mime-type $$(git ls-files) | grep -E '.py:|text/x-script\.python|text/x-python' | cut -d: -f1)
-COV_MODULES ?= $(shell grep -hoE 'SourceFileLoader.".[a-z0-9][a-z_0-9]*' tests/*.py | cut -d'"' -f2 | sort -u)
+COV_MODULES ?= $(shell grep -hoE 'SourceFileLoader.".[a-z0-9][a-z_0-9]*' tests/*.py | cut -d'"' -f2 | sort -u) \
+	$(shell git ls-files '*/__init__.py' | xargs -n1 dirname | grep -vx tests | sort -u)
 RUNNER ?= uv run
 
 ifndef CI
@@ -94,8 +95,8 @@ check-code-health: ## Run code health checks (vulture)
 	@$(RUNNER) vulture $$(git ls-files "**.py") --min-confidence 80
 
 .PHONY: test-with-coverage
-test-with-coverage: ## Run python tests with coverage of the loaded root scripts and the llm-investigate package
-	$(RUNNER) pytest $(foreach m,$(COV_MODULES) openqa_llm_investigate,--cov=$(m)) --cov-report=term-missing tests/
+test-with-coverage: ## Run python tests with coverage of the loaded root scripts and packages
+	$(RUNNER) pytest $(foreach m,$(COV_MODULES),--cov=$(m)) --cov-report=term-missing tests/
 
 .PHONY: install-python-deps
 install-python-deps:
