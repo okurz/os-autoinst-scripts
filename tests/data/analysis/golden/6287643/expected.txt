@@ -1,0 +1,218 @@
+OpenQA Failed Job Analysis:
+
+Test: textmode_extra_tests_development
+Result: failed (state done)
+Settings: MACHINE=uefi BACKEND=qemu QEMURAM=1536 UEFI=1 HDD_1=opensuse-Tumbleweed-x86_64-20261021-textmode@uefi.qcow2 BOOT_HDD_IMAGE=1
+Modules: 2 failed / 0 softfailed / 0 skipped
+
+Previous/next runs: previous 5 run(s): 4 passed, failed in __sqlite3_run-tests_t, sqlite3 (`test_rollback`) [job 6286968, build 20261021]; next 3 run(s): 3 passed.
+Same group+build: 1 of 428 other jobs in group 1 build 20261021 failed: wsl2-main incomplete [job 6289565]; 427 passed/softfailed.
+
+Found 2 failed module(s)
+
+================================================================================
+Failed Module: console/sqlite3
+================================================================================
+
+Previous modules: console/ruby (passed), console/git (passed), console/libgit2 (passed)
+
+--- uploaded log: sqlite3-results.tap ---
+./sqlite3/run-tests.t ..
+# sqlite3 version: 3.54.1 2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6alt1 (64-bit)
+# Subtest: create_tables
+ok 1 - forbidden duplicate row
+ok 2 - Error message like expected
+1..2
+ok 1 - foreign key
+ok 2 - Error message like expected
+1..2
+ok 1 - savepoint & rollback
+not ok 2 - output savepoint & rollback ok
+#   Failed test 'output savepoint & rollback ok'
+#   at ./sqlite3/run-tests.t line 129.
+#     Structures begin differing at:
+#          $got->[2] = 'mid|name|year|mtime'
+#     $expected->[2] = Does not exist
+1..2
+# Looks like you failed 1 test of 2.
+not ok 7 - test_rollback
+#   Failed test 'test_rollback'
+#   at ./sqlite3/run-tests.t line 130.
+1..7
+# Looks like you failed 1 test of 7.
+Dubious, test returned 1 (wstat 256, 0x100)
+Failed 1/7 subtests
+-------------------
+./sqlite3/run-tests.t (Wstat: 256 (exited 1) Tests: 7 Failed: 1)
+Failed test:  7
+Non-zero exit status: 1
+--- End of Log Section ---
+
+Step context (last 20 command/needle/record_info steps)
+  #1  wait_serial  command: zypper -n in -l sqlite3 expect perl  | cat; ( exit ${PIPESTATUS[0]} )  exit code: 0
+    ... (28 earlier output lines omitted)
+    (1/4) Installing: sqlite3-3.54.1-1.1.x86_64 [..done]
+    (2/4) Installing: sqlite3-tcl-3.54.1-1.1.x86_64 [..done]
+    (3/4) Installing: tcl-8.6.18-2.1.x86_64 [...done]
+    (4/4) Installing: expect-5.45.4-8.6.x86_64 [..done]
+    Running post-transaction scripts [....done]
+  #2  wait_serial  command: cd; curl -L -v http://10.0.2.2:20253/zrGXh06mdyL5u1QA/data/sqlite3 > sqlite3-tests.data && cpio -id < sqlite3-tests.data && mv data sqlite3 && ls sqlite3  exit code: 0
+    ... (18 earlier output lines omitted)
+    { [2717 bytes data]
+    100   7092 100   7092   0      0  1.05M      0                              0100   7092 100   7092   0      0 968.3k      0                              0100   7092 100   7092   0      0 890.5k    
+    * Connection #0 to host 10.0.2.2:20253 left intact
+    14 blocks
+    alter-tables.sql  expect.sh  init-tables.sql  rollback.sql  run-tests.t
+  #3  wait_serial  command: prove --verbose --merge ./sqlite3/run-tests.t >sqlite3/results.tap 2>&1  exit code: 1
+  #4  wait_serial  command: curl --form upload=@sqlite3/results.tap --form upname=sqlite3-results.tap http://10.0.2.2:20253/zrGXh06mdyL5u1QA/uploadlog/results.tap  exit code: 0
+    OK: sqlite3-results.tap
+  >>> The next step is the one that failed the test <<<
+  #6 [FAIL]  Failed  # Test died: ./sqlite3/run-tests.t failed, see sqlite3/results.tap for details at opensuse/tests/console/sqlite3.pm line
+    # Test died: ./sqlite3/run-tests.t failed, see sqlite3/results.tap for details at opensuse/tests/console/sqlite3.pm line 43, <$isotovideo> line 1.
+  #7  Post-fail
+    Entering post fail hook
+  #8  wait_serial  command: health_log_file="/tmp/basic_health_check.txt"  exit code: 0
+  #9  wait_serial  command: echo -e "free -h" > $health_log_file  exit code: 0
+  #10  wait_serial  command: free -h >> $health_log_file  exit code: 0
+
+--- autoinst-log.txt (step context) ---
+[2026-10-22T08:36:25.765762Z] [debug] [pid:1763082] <<< testapi::assert_script_run(cmd="cd; curl -L -v http://10.0.2.2:20253/zrGXh06mdyL5u1QA/data/sqlite3 > sqlite3-tests.data && cpio -id < sqlite3-tests.data && mv data sqlite3 && ls sqlite3", fail_message="", timeout=90, quiet=undef, max_interval=250)
+[2026-10-22T08:36:25.841378Z] [info] [pid:1762715] Test data requested: opensuse/data/sqlite3
+[2026-10-22T08:36:25.856986Z] [debug] [pid:1763082] <<< testapi::script_run(cmd="prove --verbose --merge ./sqlite3/run-tests.t >sqlite3/results.tap 2>&1", output="", timeout=30, quiet=undef, max_interval=250)
+[2026-10-22T08:36:26.151069Z] [debug] [pid:1763082] <<< testapi::assert_script_run(cmd="curl --form upload=\@sqlite3/results.tap --form upname=sqlite3-results.tap http://10.0.2.2:20253/zrGXh06mdyL5u1QA/uploadlog/results.tap", fail_message="", max_interval=250, timeout=90, quiet=undef)
+[2026-10-22T08:36:26.320933Z] [info] [pid:1763082] ::: basetest::_handle_test_exception: # Test died: ./sqlite3/run-tests.t failed, see sqlite3/results.tap for details at opensuse/tests/console/sqlite3.pm line 43, <$isotovideo> line 1.
+  
+  --- # stack trace
+  tests/console/sqlite3.pm line 43
+  
+[2026-10-22T08:36:26.322803Z] [debug] [pid:1763082] <<< testapi::select_console(testapi_console="root-virtio-terminal")
+[2026-10-22T08:36:26.323696Z] [debug] [pid:1763082] <<< testapi::script_run(cmd="health_log_file=\"/tmp/basic_health_check.txt\"", output="", max_interval=250, timeout=30, quiet=undef)
+[2026-10-22T08:36:26.328690Z] [debug] [pid:1763082] <<< testapi::script_run(cmd="echo -e \"free -h\" > \$health_log_file", max_interval=250, timeout=30, quiet=undef, output="")
+--- End of Log Section ---
+
+--- Serial Terminal Log (last 100 lines) ---
+IMvGi
+<html>Hello from nginx</html>
+SCRIPT_FINISHEDIMvGi-0-
+# cat > /tmp/scriptuxMOn.sh << 'EOT_uxMOn'; echo uxMOn-$?-
+> curl -6 http://localhost/
+> EOT_uxMOn
+uxMOn-0-
+uxMOn
+<html>Hello from nginx</html>
+SCRIPT_FINISHEDuxMOn-0-
+# cat > /tmp/scripttDxxb.sh << 'EOT_tDxxb'; echo tDxxb-$?-
+> curl http://vhost/
+> EOT_tDxxb
+tDxxb-0-
+tDxxb
+<html>
+<head><title>301 Moved Permanently</title></head>
+<body>
+<center><h1>301 Moved Permanently</h1></center>
+<hr><center>nginx/1.31.7</center>
+</body>
+</html>
+SCRIPT_FINISHEDtDxxb-0-
+# _OANM=1; ! curl -L https://vhost/; echo xPpqW-$?-
+curl: (60) SSL certificate OpenSSL verify result: self-signed certificate (18)
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+xPpqW-0-
+# cat > /tmp/script_G7T_.sh << 'EOT__G7T_'; echo _G7T_-$?-
+> curl -k https://vhost/
+> EOT__G7T_
+_G7T_-0-
+_G7T_
+<html>Hello from nginx</html>
+SCRIPT_FINISHED_G7T_-0-
+# cat > /tmp/scriptCYUAk.sh << 'EOT_CYUAk'; echo CYUAk-$?-
+> curl -kL http://vhost/
+> EOT_CYUAk
+CYUAk-0-
+CYUAk
+<html>Hello from nginx</html>
+SCRIPT_FINISHEDCYUAk-0-
+# cat > /tmp/scriptCl6QR.sh << 'EOT_Cl6QR'; echo Cl6QR-$?-
+> curl -k4 https://vhost:444/
+> EOT_Cl6QR
+Cl6QR-0-
+Cl6QR
+<html>Hello from nginx</html>
+SCRIPT_FINISHEDCl6QR-0-
+# cat > /tmp/scriptKbmCj.sh << 'EOT_KbmCj'; echo KbmCj-$?-
+> curl -k6 https://vhost:444/
+> EOT_KbmCj
+KbmCj-0-
+KbmCj
+<html>Hello from nginx</html>
+SCRIPT_FINISHEDKbmCj-0-
+# cat > /tmp/scriptgKbCp.sh << 'EOT_gKbCp'; echo gKbCp-$?-
+> curl -kL4 http://vhost:81/
+> EOT_gKbCp
+gKbCp-0-
+gKbCp
+<html>Hello from nginx</html>
+SCRIPT_FINISHEDgKbCp-0-
+# cat > /tmp/scripttlZcA.sh << 'EOT_tlZcA'; echo tlZcA-$?-
+> curl -kL6 http://vhost:81/
+> EOT_tlZcA
+tlZcA-0-
+tlZcA
+<html>Hello from nginx</html>
+SCRIPT_FINISHEDtlZcA-0-
+# cat > /tmp/scriptEvhfA.sh << 'EOT_EvhfA'; echo EvhfA-$?-
+> curl -k4 --http2 https://vhost:444/
+> EOT_EvhfA
+EvhfA-0-
+EvhfA
+<html>Hello from nginx</html>
+SCRIPT_FINISHEDEvhfA-0-
+# cat > /tmp/scriptlMQEN.sh << 'EOT_lMQEN'; echo lMQEN-$?-
+> curl -k6 --http2 https://vhost:444/
+> EOT_lMQEN
+lMQEN-0-
+lMQEN
+<html>Hello from nginx</html>
+SCRIPT_FINISHEDlMQEN-0-
+# _OANM=1; systemctl --no-pager stop nginx; echo aO_lR-$?-
+aO_lR-0-
+# 
+--- End of Log Section ---
+
+--- uploaded log: sqlite3-dmesg.txt ---
+[    0.581729] [      T1] rtc_cmos PNP0B00:00: alarms up to one day, y3k, 242 bytes nvram
+[    0.581989] [      T1] efi-framebuffer efi-framebuffer.0: [drm] Registered 1 planes with drm panic
+[    0.581999] [      T1] [drm] Initialized efidrm 1.0.0 for efi-framebuffer.0 on minor 0
+[    2.468956] [    T279] [drm] Framebuffer size 16384 kB @ 0x80000000, mmio @ 0x81049000.
+[    2.469254] [    T279] bochs-drm 0000:00:02.0: [drm] Registered 1 planes with drm panic
+[    2.470768] [    T279] [drm] Initialized bochs-drm 1.0.0 for 0000:00:02.0 on minor 0
+--- End of Log Section ---
+
+================================================================================
+Failed Module: TAP/__sqlite3_run-tests_t
+================================================================================
+
+Previous modules: console/sqlite3 (failed), console/apache2_php_fpm (passed), console/nginx (passed)
+
+The module has been failed by: "test_rollback" step.
+
+Step context (last 20 command/needle/record_info steps)
+  #1  create_tables
+    ok 1 - create_tables
+  #2  test_alter_tables
+    ok 2 - test_alter_tables
+  #3  test_view
+    ok 3 - test_view
+  #4  test_trigger
+    ok 4 - test_trigger
+  #5  test_unique
+    ok 5 - test_unique
+  #6  test_foreign_key
+    ok 6 - test_foreign_key
+  >>> The next step is the one that failed the test <<<
+  #7 [FAIL]  test_rollback  not ok 7 - test_rollback
+

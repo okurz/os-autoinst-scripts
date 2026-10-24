@@ -7,6 +7,25 @@ from typing import Any
 
 from openqa_llm_investigate import uploads
 
+_TAP = """./sqlite3/run-tests.t ..
+# sqlite3 version: 3.54.1 2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6alt1 (64-bit)
+# Subtest: test_rollback
+    # Command: 'sqlite3 --list --header /root/sqlite3/movies.db < /root/sqlite3/rollback.sql'
+    ok 1 - savepoint & rollback
+    not ok 2 - output savepoint & rollback ok
+
+    #   Failed test 'output savepoint & rollback ok'
+    #   at ./sqlite3/run-tests.t line 129.
+    #     Structures begin differing at:
+    #          $got->[2] = 'mid|name|year|mtime'
+    #     $expected->[2] = Does not exist
+    1..2
+not ok 7 - test_rollback
+1..7
+Dubious, test returned 1 (wstat 256, 0x100)
+Result: FAIL
+"""
+
 
 def test_uploaded_logs_select_by_module_prefix_and_journal() -> None:
     names = [
@@ -138,6 +157,39 @@ def test_format_uploaded_logs_masks_codes() -> None:
 def test_uploaded_logs_select_only_text_files() -> None:
     names = ["m-a.txt", "m-b.log", "m-c.json", "m-d.yaml", "m-out", "m-widgets.json", "m-x.tar.gz"]
     assert uploads.select_uploaded_logs(names, "m") == ["m-a.txt", "m-b.log", "m-out", "m-widgets.json"]
+    names.append("m-c.tap")
+    assert uploads.select_uploaded_logs(names, "m") == ["m-c.tap", "m-a.txt", "m-b.log", "m-out"]
+
+
+def test_uploaded_logs_tap_file_wins_the_file_cap() -> None:
+    names = [
+        "sqlite3-dmesg.txt",
+        "sqlite3-basic_health_check.txt",
+        "sqlite3-journal.txt",
+        "sqlite3-systemctl.txt",
+        "sqlite3-results.tap",
+    ]
+    assert uploads.select_uploaded_logs(names, "sqlite3") == [
+        "sqlite3-results.tap",
+        "sqlite3-dmesg.txt",
+        "sqlite3-basic_health_check.txt",
+        "sqlite3-journal.txt",
+    ]
+
+
+def test_log_excerpt_keeps_tap_assertions() -> None:
+    out = uploads._log_excerpt("sqlite3-results.tap", _TAP)
+    assert "not ok 7 - test_rollback" in out
+    assert "not ok 2 - output savepoint & rollback ok" in out
+    assert "#     Structures begin differing at:" in out
+    assert "#          $got->[2] = 'mid|name|year|mtime'" in out
+    assert "# sqlite3 version: 3.54.1" in out[1]
+
+
+def test_collect_uploaded_logs_tap_file(make_openqa: Any) -> None:
+    oqa = make_openqa({"/tests/1/file/sqlite3-results.tap": _TAP})
+    excerpt = uploads.collect_uploaded_logs(oqa, "1", ["sqlite3-results.tap"], "sqlite3")
+    assert excerpt["sqlite3-results.tap"][0] == "./sqlite3/run-tests.t .."
 
 
 def test_log_excerpt_keeps_signal_with_one_line_context() -> None:

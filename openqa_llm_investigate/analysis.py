@@ -422,8 +422,10 @@ def _module_report(
 ) -> list[str]:
     category = module.get("category")
     all_details = module.get("details", [])
+    # the TAP assertions decide a TAP module failure, so keep that section in the head of the report
+    tap = {n: lines for n, lines in uploads.items() if n.endswith(".tap")}
     out = [_RULE, f"Failed Module: {_module_title(module)}", _RULE, ""]
-    out += [_previous_modules_line(all_modules, module), ""]
+    out += [_previous_modules_line(all_modules, module), "", *format_uploaded_logs(tap)]
     failing = failing_cluster(all_details)
     if failing and (line := failing_command_line(failing[0])):
         out += [redact(line), ""]
@@ -435,7 +437,7 @@ def _module_report(
     if failing:
         job = replace(job, actions=module_actions(job.autoinst, module.get("name", ""), job.secrets))
         out += _cluster_report(job, all_details, *failing, category)
-    return out + format_uploaded_logs(uploads)
+    return out + format_uploaded_logs({n: lines for n, lines in uploads.items() if not n.endswith(".tap")})
 
 
 def _key_error_signals(

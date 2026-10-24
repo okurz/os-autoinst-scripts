@@ -787,6 +787,34 @@ def test_uploaded_widgets_and_terraform_output(make_openqa: Any) -> None:
     assert "noise" not in out
 
 
+_TAP = """1..7
+# sqlite3 version: 3.54.1 2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6alt1 (64-bit)
+ok 6 - test_foreign_key
+not ok 7 - test_rollback
+#   Failed test 'test_rollback'
+#     Structures begin differing at:
+#          $got->[2] = 'mid|name|year|mtime'
+#     $expected->[2] = Does not exist
+Result: FAIL
+"""
+
+
+def test_tap_upload_section_precedes_step_context(make_openqa: Any) -> None:
+    routes = {
+        "/tests/42/details_ajax": json.dumps({
+            "modules": [_module([_step(1, text="# Test died: sqlite3 test suite exit code 1")], name="sqlite3")]
+        }),
+        "/tests/42/downloads_ajax": _downloads("sqlite3-results.tap", "sqlite3-dmesg.txt"),
+        "/tests/42/file/sqlite3-results.tap": _TAP,
+        "/tests/42/file/sqlite3-dmesg.txt": "failed to open device\n",
+    }
+    out = analysis.analyze_job(make_openqa(routes), "42")
+    tap = out.index("--- uploaded log: sqlite3-results.tap ---")
+    assert out.index("Step context") > tap < out.index("--- uploaded log: sqlite3-dmesg.txt ---")
+    assert "not ok 7 - test_rollback" in out
+    assert "#          $got->[2] = 'mid|name|year|mtime'" in out
+
+
 def test_widget_dialog_key_error(make_openqa: Any) -> None:
     routes = {
         "/tests/42/details_ajax": json.dumps({"modules": [_module([], name="m")]}),

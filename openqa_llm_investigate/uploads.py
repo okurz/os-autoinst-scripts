@@ -18,8 +18,12 @@ _UPLOAD_MAX_FILES = 4
 _CONSOLE_MAX_LINES = 20
 _CLOUDREG_MAX_LINES = 15
 _LINE_MAX_CHARS = 200
-_UPLOAD_TEXT_RE = re.compile(r"(?:\.txt|\.log|-widgets\.json|^[^.]*)$")
-_JOURNAL_SIGNAL_RE = re.compile(r"\b(?:error|failed|denied|denies|avc|segfault|fatal|panic|oops)\b", re.IGNORECASE)
+_UPLOAD_TEXT_RE = re.compile(r"(?:\.txt|\.log|\.tap|-widgets\.json|^[^.]*)$")
+_JOURNAL_SIGNAL_RE = re.compile(
+    r"\b(?:error|failed|denied|denies|avc|segfault|fatal|panic|oops)\b"
+    r"|not ok|Structures begin differing|\$got|\$expected|#.*version:",
+    re.IGNORECASE,
+)
 _BOX_RE = re.compile(r"^[\s│╷╵]+")
 _SKIP_UPLOAD_RE = re.compile(r"console|zypper\.log|rpm[-_](?:qa|list)")
 _NORM_PREFIX_RES = (
@@ -42,7 +46,9 @@ _FILE_LINK_RE = re.compile(r'/file/([^"\'?#]+)')
 def select_uploaded_logs(names: list[str], module: str) -> list[str]:
     """Pick uploaded text files relevant to a module: `<module>-*`/`<module>_*` and full_journal.txt.
 
-    Only .txt/.log, -widgets.json and extension-less files (e.g. terraform output) qualify.
+    Only .txt/.log, .tap, -widgets.json and extension-less files (e.g. terraform output) qualify.
+    TAP files are sorted to the front so they survive the file cap: they hold the assertion diff that
+    decides a TAP module failure and are usually listed after the many small `<module>-*` text files.
     """
     picked: list[str] = []
     for n in names:
@@ -50,6 +56,7 @@ def select_uploaded_logs(names: list[str], module: str) -> list[str]:
             continue
         if n == "full_journal.txt" or n.startswith((f"{module}-", f"{module}_")):
             picked.append(n)
+    picked.sort(key=lambda n: not n.endswith(".tap"))
     return picked[:_UPLOAD_MAX_FILES]
 
 
