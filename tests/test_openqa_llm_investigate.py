@@ -1711,6 +1711,58 @@ def test_enforce_bisect_rule_rewrites_emphasized_lines(line: str) -> None:
     assert llm_investigate._enforce_bisect_rule(f"Classification: Test issue\n{line}", 2).endswith(f"\n{no}")
 
 
+@pytest.mark.parametrize(
+    ("verdict", "reason", "expected"),
+    [
+        ("Classification: Test issue\nBISECT: NO\nRestart: NO \u2014 deterministic", "", None),
+        (
+            "**Restart: YES** \u2014 timing",
+            "quit: worker has been stopped or restarted",
+            "Restart: YES \u2014 the job did not run to completion",
+        ),
+        (
+            "Classification: Product bug\nBISECT: NO\nRestart: NO \u2014 product error",
+            "timeout exceeded",
+            (
+                "Classification: Infrastructure problem \u2014 the job reason reports a worker shutdown\n"
+                "BISECT: NO\nRestart: YES \u2014 the job did not run to completion"
+            ),
+        ),
+        ("No verdict line", "Job terminated", "No verdict line"),
+    ],
+)
+def test_enforce_verdict_rules(verdict: str, reason: str, expected: str | None) -> None:
+    assert llm_investigate._enforce_verdict_rules(verdict, reason) == (expected or verdict)
+
+
+def test_investigate_forces_infrastructure_verdict_for_worker_quit(mocker: MockerFixture) -> None:
+    mock_post = mocker.patch("llm_investigate.post_comment")
+    mock_print = mocker.patch("llm_investigate.typer.echo")
+    mocker.patch.dict(CHAT_REPLIES, {5: "Classification: Product bug\nBISECT: NO\nRestart: NO \u2014 assertion"})
+    setup_mock_client(
+        mocker,
+        overrides={
+            "api/v1/jobs": {
+                "job": {
+                    "id": 123,
+                    "result": "incomplete",
+                    "reason": "quit: worker has been stopped or restarted",
+                    "test": "my_test",
+                    "testresults": [{"name": "isosize", "result": "failed"}],
+                    "settings": {"BUILD": "1.0", "DISTRI": "opensuse", "VERSION": "Tumbleweed"},
+                }
+            }
+        },
+    )
+
+    llm_investigate.investigate("123")
+
+    comment = mock_post.call_args[0][2]
+    assert "Classification: Infrastructure problem \u2014 the job reason reports a worker shutdown" in comment
+    assert "Restart: YES \u2014 the job did not run to completion" in comment
+    mock_print.assert_called_once_with("retry:https://openqa.opensuse.org/tests/123")
+
+
 def test_investigate_drops_placeholder_reasons_from_comment(mocker: MockerFixture) -> None:
     mock_post = mocker.patch("llm_investigate.post_comment")
     mock_print = mocker.patch("llm_investigate.typer.echo")
