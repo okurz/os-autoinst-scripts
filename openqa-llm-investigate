@@ -49,7 +49,10 @@ COMMENT_FOOTER = (
     "[openqa-llm-investigate](https://github.com/os-autoinst/os-autoinst-scripts/blob/master/openqa-llm-investigate)."
     " flag:verbatim"
 )
-OUTAGE_HINT = "\n(Note: {build_failures} failures across this build alone do not show a backend infrastructure outage.)"
+OUTAGE_HINT = (
+    "\n(Note: {build_failures} failed jobs across this build are common in a daily build and do not by themselves"
+    " mean an infrastructure problem; classify this job from its own log evidence.)"
+)
 INTRO_TEMPLATE = """You are analyzing an openQA test run failure.
 Job details:
 - Test: {test_name}
@@ -93,12 +96,18 @@ BISECT: YES | NO \u2014 your own short reason of at most 10 words
 Restart: YES | NO \u2014 your own short reason of at most 10 words
 Example:
 Classification: Test issue
-BISECT: NO \u2014 another job fails in the same module
-Restart: NO \u2014 the needle does not match the screen
+BISECT: NO \u2014 <short reason>
+Restart: NO \u2014 <short reason>
 
-Classification, choose exactly one value. Product bug: the software under test is wrong, e.g. a kernel panic or
-segfault. Test issue: test code, needle or test data is wrong. Infrastructure problem: only if the analysis shows
-an error of the worker, its network or an external server, not of the tested system itself.
+Classification, choose exactly one value, checking in this order:
+1. Infrastructure problem: direct evidence in the log, e.g. job reason "quit: worker has been stopped or
+   restarted", timeout, worker or VM crash, network unreachable, service unavailable, disk full. Pick it even when
+   an assertion also fails.
+2. Test issue: test code, needle, hard-coded expected output or test data is wrong. Pick it for a deterministic
+   assertion mismatch, e.g. `not ok N - name`, `Structures begin differing`, a needle that does not match, or a test
+   suite exit code 1, in particular when a package installed in the run is newer than the expected output, so the
+   test expectation is outdated.
+3. Product bug: the software under test crashes, segfaults, prints an error, or produces wrong output itself.
 
 BISECT decides whether 'openqa-investigate' should schedule further bisect tests.
 - If other jobs in the same build fail in the exact same module, answer BISECT: NO. Another job likely triggered it.
@@ -106,8 +115,9 @@ BISECT decides whether 'openqa-investigate' should schedule further bisect tests
   error or test assertion failure (e.g., 'actual size fits X: fail', 'command not found', 'segmentation fault'),
   it strongly points to a new regression. Answer BISECT: YES.
 
-Restart decides whether the job should be restarted automatically. Answer Restart: YES only if the failure looks
-transient (flaky timing, network, worker or external service) so that a rerun is likely to pass, else Restart: NO.
+Restart decides whether the job should be restarted automatically. Answer Restart: YES when the failure looks
+transient (flaky timing, network, worker, VM crash or external service) so a rerun is likely to pass. A
+deterministic step, needle or assertion failure, especially one other jobs in the same build repeat, is Restart: NO.
 """
 
 NO_LAST_GOOD_QUESTION = (

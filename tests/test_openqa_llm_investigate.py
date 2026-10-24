@@ -1503,8 +1503,26 @@ def test_investigate_outage_hint_only_in_verdict_question(mocker: MockerFixture)
 
     llm_investigate.investigate("123", build_failure_threshold=1)
 
-    assert "backend infrastructure outage" in _question(client, 3)
-    assert "outage" not in _question(client, 1) + _question(client, 2)
+    assert "do not by themselves" in _question(client, 3)
+    assert "classify this job from its own log evidence" in _question(client, 3)
+    assert "Note:" not in _question(client, 1) + _question(client, 2)
+
+
+def test_investigate_verdict_rules_are_ordered_and_examples_stay_placeholders(mocker: MockerFixture) -> None:
+    mocker.patch("llm_investigate.post_comment")
+    mocker.patch("llm_investigate.typer.echo")
+    client = setup_mock_client(mocker)
+
+    llm_investigate.investigate("123")
+
+    verdict = _question(client, 3)
+    assert "checking in this order" in verdict
+    assert verdict.index("1. Infrastructure problem") < verdict.index("2. Test issue") < verdict.index("3. Product bug")
+    assert "Structures begin differing" in verdict
+    assert "newer than the expected output" in verdict
+    assert "Restart: YES when the failure looks" in verdict
+    assert "\u2014 <short reason>" in verdict
+    assert "the needle does not match the screen" not in verdict
 
 
 def test_investigate_bisect_rule_forces_no_for_same_module_failures(mocker: MockerFixture) -> None:
