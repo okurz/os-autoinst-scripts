@@ -1,0 +1,92 @@
+#!/usr/bin/python3
+# Copyright SUSE LLC
+"""Evaluates openqa-llm-investigate verdicts on the reference jobs of poo#209103.
+
+Run it after every change to the prompt rules, the TAP signal list, the prompt limits, the
+upload priority or the verdict enforcement. The LLM endpoint is single-slot, answering
+503 "server busy" to a second request, so evaluate one job at a time: 3 chat calls and about
+3 minutes per job.
+
+    LLM_API_URL=URL LLM_MODEL=MODEL tools/llm-investigate-eval
+    tools/llm-investigate-eval 6287643 --llm-url URL --llm-model MODEL
+
+The SUSE gateway is `http://coding.op-prg2-gpu-1-ingress.op.suse.org:80/v1/chat/completions`
+with model `default:latest`. gemma answers only on o3's own gateway, whose hostname resolves
+on the o3 network, so run the harness in a copy of this repo on o3:
+
+    ssh -o BatchMode=yes o3 'cd /tmp/poo209103 && ./tools/llm-investigate-eval \
+        --llm-url http://o3-llm/v1/chat/completions --llm-model gemma-4-26B-A4B-it'
+
+Exits 1 when a reference job no longer gets the verdict recorded for it.
+
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+INVESTIGATE = Path(__file__).parent.parent / "openqa-llm-investigate"
+VERDICT_PREFIXES = ("Classification:", "BISECT:", "Restart:")
+# job id -> groups of accepted verdict line prefixes, one accepted line per group
+JOBS = {
+    # sqlite3 3.54.1 stopped printing the --header line, so the expected test output is outdated
+    "6287643": (("Classification: Test issue",), ("BISECT: NO",), ("Restart: NO",)),
+    # "quit: worker has been stopped or restarted" with 4 failed openscap modules
+    "6287595": (("Classification: Infrastructure problem",), ("Restart: YES",)),
+    # needle "displaymanager" not matching after an update: both classes accepted, the model
+    "6287693": (
+        ("Classification: Test issue", "Classification: Product bug"),
+        ("BISECT: NO",),
+        ("Restart: NO",),
+    ),
+    # LTP test killed by SIGSEGV, isolated in the build
+    "6287875": (("Classification: Product bug",), ("BISECT: YES",)),
+    # LTP openposix test segfaults with exit code 139
+    "6286715": (("Classification: Product bug",), ("BISECT: YES",)),
+}
+
+
+def verdict_lines(output: str) -> list[str]:
+    """Return the verdict lines the dry run comment ends with."""
+    return [ln for ln in output.splitlines() if ln.startswith(VERDICT_PREFIXES)]
+
+
+def unmet_expectations(output: str, expectations: tuple[tuple[str, ...], ...]) -> list[str]:
+    """Return the first prefix of every group that no accepted verdict line starts with."""
+    lines = verdict_lines(output)
+    return [group[0] for group in expectations if not any(ln.startswith(alt) for alt in group for ln in lines)]
+
+
+def run_job(job: str, args: argparse.Namespace) -> str:
+    """Return the stdout of a `--dry --force` investigation of `job`."""
+    cmd = [str(INVESTIGATE), job, "--dry", "--force"]
+    cmd += ["--llm-url", args.llm_url] if args.llm_url else []
+    cmd += ["--llm-model", args.llm_model] if args.llm_model else []
+    return subprocess.run(cmd, capture_output=True, text=True, check=False).stdout
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("jobs", nargs="*", default=list(JOBS), help=f"job ids to evaluate, default: {' '.join(JOBS)}")
+    parser.add_argument("--llm-url", default="", help="LLM API endpoint, defaults to the script env")
+    parser.add_argument("--llm-model", default="", help="LLM model, defaults to the script env")
+    args = parser.parse_args(argv)
+    unknown = [job for job in args.jobs if job not in JOBS]
+    if unknown:
+        parser.error(f"no reference expectations for: {' '.join(unknown)}")
+    failures = 0
+    for job in args.jobs:
+        output = run_job(job, args)
+        missing = unmet_expectations(output, JOBS[job])
+        failures += bool(missing)
+        sys.stdout.write(f"{job} {'PASS' if not missing else 'FAIL'} {' | '.join(verdict_lines(output))}\n")
+        if missing:
+            sys.stdout.write(f"  missing: {' | '.join(missing)}\n")
+    return int(bool(failures))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
