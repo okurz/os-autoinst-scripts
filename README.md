@@ -203,6 +203,15 @@ S:M:47213:428682  ansible-core  bnc#1284847
 S:M:46114:434772  bash,libxmlb,snowball  bnc#1268975,jsc#PED-16570
 ```
 
+#### Prompt evaluation gate
+
+Small models ignore prompt rules, so the verdict is also enforced in code. Any change to the prompt, the verdict rules, the TAP signals or the upload priority must pass the reference jobs before merge:
+
+* `LLM_API_URL=http://coding.op-prg2-gpu-1-ingress.op.suse.org:80/v1/chat/completions LLM_MODEL=default:latest make eval`
+* gemma on o3, run in a copy of this repository because its gateway only resolves on the o3 network: `ssh -o BatchMode=yes o3 'cd /tmp/poo209103 && ./tools/llm-investigate-eval --llm-url http://o3-llm/v1/chat/completions --llm-model gemma-4-26B-A4B-it'`
+
+The harness `tools/llm-investigate-eval` runs `--dry --force` on the reference jobs in `JOBS` and exits 1 when a verdict no longer matches. Evaluate one job at a time: the endpoints are single-slot and answer `503 server busy` to a second request.
+
 ### obs-pr-repair
 
 `obs-pr-repair` diagnoses the OBS SCM workflow PR projects that OBS creates from

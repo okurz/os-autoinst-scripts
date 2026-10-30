@@ -47,6 +47,10 @@ test-bash: $(BPAN) ## Run bash tests
 test-python: ## Run python tests
 	$(PYTHON_RUN) py.test tests
 
+.PHONY: eval
+eval: ## Evaluate openqa-llm-investigate verdicts on the reference jobs (needs LLM_API_URL and LLM_MODEL)
+	tools/llm-investigate-eval
+
 test-online: ## Run tests that require online connection
 	dry_run=1 bash -x ./openqa-label-known-issues-multi < ./tests/incompletes
 	dry_run=1 ./trigger-openqa_in_openqa
