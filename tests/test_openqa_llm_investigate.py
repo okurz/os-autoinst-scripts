@@ -2210,9 +2210,7 @@ def test_investigate_cmd_missing_job_data(mocker: MockerFixture) -> None:
 
 def test_cap_chars_fits_all() -> None:
     text = "first\nsecond\n"
-    assert (
-        llm_investigate._cap_chars(text, 100) == text + "[... 0 lines omitted: --context-tokens budget reached ...]\n"
-    )
+    assert llm_investigate._cap_chars(text, 100) == text + "[... 0 lines omitted: input token budget reached ...]\n"
 
 
 def test_main_entrypoint(mocker: MockerFixture) -> None:
